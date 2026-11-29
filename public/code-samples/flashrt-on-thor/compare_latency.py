@@ -6,7 +6,7 @@ import time
 from pathlib import Path
 
 
-BACKENDS = ("torch", "trt", "flashrt")
+BACKENDS = ("torch", "flashrt-fp8", "flashrt")
 ACTION_SHAPE = (16, 7)
 
 
@@ -94,18 +94,12 @@ def measure(args):
     for task in cases["tasks"]:
         task_id = task["id"]
         observation, noise = load_observation(args.output, task)
-        if args.backend == "flashrt":
+        if args.backend in ("flashrt-fp8", "flashrt"):
             from groot_compare.backends.flashrt import FlashRTBackend
 
             capture = args.output / f"calibration-task{task_id}.pt"
-            backend = FlashRTBackend(args.checkpoint, str(capture), cpu_threads=2)
-        elif args.backend == "trt":
-            import tensorrt
-            from groot_compare.backends.jal import TensorRTBackend
-
-            runtime["tensorrt"] = tensorrt.__version__
-            backend = TensorRTBackend(checkpoint=args.checkpoint, source_dir=args.source,
-                                      engine_dir=args.engines, cpu_threads=2)
+            backend = FlashRTBackend(args.checkpoint, str(capture), cpu_threads=2,
+                                     use_fp4=args.backend == "flashrt")
         else:
             from groot_compare.backends.jal import TorchBackend
 
@@ -168,7 +162,7 @@ def summarize(args):
                for name, values in samples.items()}
     report = {"action_shape": [1, *ACTION_SHAPE], "matched_processed_inputs": True,
               "seed": cases["seed"], "tasks": [int(task) for task in tasks],
-              "torch": runs["torch"]["runtime"]["torch"], "tensorrt": runs["trt"]["runtime"]["tensorrt"],
+              "torch": runs["torch"]["runtime"]["torch"],
               "warmups": runs["torch"]["warmups"], "results": results,
               "action_agreement": comparisons, "samples_ms": samples}
     write_json(args.output / "latency.json", report)
@@ -185,7 +179,6 @@ def main():
     timing.add_argument("backend", choices=BACKENDS)
     timing.add_argument("--checkpoint", required=True)
     timing.add_argument("--source")
-    timing.add_argument("--engines")
     summary = commands.add_parser("summarize")
     for command in (preparation, timing, summary):
         command.add_argument("--output", type=Path, required=True)
@@ -195,10 +188,8 @@ def main():
             parser.error(f"Output already exists: {args.output}")
         prepare(args)
     elif args.command == "measure":
-        if args.backend in ("torch", "trt") and not args.source:
+        if args.backend == "torch" and not args.source:
             parser.error(f"measure {args.backend} requires --source")
-        if args.backend == "trt" and not args.engines:
-            parser.error("measure trt requires --engines")
         measure(args)
     else:
         summarize(args)

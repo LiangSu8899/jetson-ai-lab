@@ -10,12 +10,7 @@ COPY install_libero_runtime.py /opt/libero/install_runtime.py
 COPY libero-config.yaml /opt/libero/config.yaml
 RUN /opt/reference/groot-venv/bin/python /opt/libero/install_runtime.py
 RUN /opt/reference/groot-venv/bin/python -m pip install --no-cache-dir --no-deps \
-    gymnasium==1.2.2 farama-notifications==0.0.6 \
-    nvidia-modelopt==0.39.0 onnx==1.19.1 torchprofile==0.1.0 \
-    onnx-graphsurgeon==0.6.1 onnxconverter-common==1.16.0 onnxruntime==1.22.1 \
-    onnxscript==0.6.2 onnx-ir==0.2.0 polygraphy==0.53.6 \
-    coloredlogs==15.0.1 flatbuffers==25.12.19 humanfriendly==10.0 \
-    cppimport==26.4.17 mako==1.3.10 pybind11==3.0.1
+    gymnasium==1.2.2 farama-notifications==0.0.6
 ENV LIBERO_CONFIG_PATH=/opt/libero \
     MUJOCO_GL=egl PYOPENGL_PLATFORM=egl \
     NVIDIA_DRIVER_CAPABILITIES=graphics,utility,compute \
